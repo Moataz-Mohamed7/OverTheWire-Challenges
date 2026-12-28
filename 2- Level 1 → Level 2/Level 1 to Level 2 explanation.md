@@ -1,62 +1,65 @@
 # level 1 to level 2
 
 
-The goal: The password for the next level is stored in a file called `-` located in the home directory.
+The goal: The password for the next level is stored in a file called `--spaces in this filename--` located in the home directory.
 
-خلصنا level 0 وخشينا على اللي بعده، وهنا اللعبة بتستظرف علينا وبتقولنا إن الباسورد متخبي جوا ملف في الـ home directory اسمه `-` (أيوه شرطة وبس).. طب نحل الاستظراف ده ازاي؟
+خلصنا level 1 ودخلنا على اللي بعده، والمرة دي اللعبة قررت تلعب معانا لعبة حلوة حطتلنا الباسورد جوا ملف اسمه `--spaces in this filename--` (يعني بيبدأ بشرطتين `--` وكمان فيه مسافات).. طب نخلص من الحوار ده ازاي؟
 
 The host: bandit.labs.overthewire.org <br>
-The username: bandit1 <br>
-The password: (الباسورد اللي طلعناه من ملف readme في level 0)
+The username: bandit2 <br>
+The password: (level 1 password)
 
-هو نفس بيانات الاتصال اللي فاتت مع تغيير اليوزرنيم لـ `bandit1` بس.. ولو داخل من نفس الجهاز مش هيسألك تكتب `yes` تاني لأن بصمة السيرفر خلاص اتحفظت في `~/.ssh/known_hosts`
+نفس بيانات الاتصال مع تغيير اليوزرنيم لـ `bandit2` وبس.
+
 --------------------------------
 
-عشان نقدر نحله لازم نفهم ايه المشكلة مع الملف اللي اسمه `-` ؟
+عشان نقدر نحله لازم نفهم ايه المشكلة في اسم الملف ده؟
 
-In Linux, `-` is a special character for command-line tools. Most commands (like `cat`) treat a standalone `-` as **Standard Input (`stdin`)**, meaning "read whatever the user types on the keyboard" instead of opening a file. And anything starting with `-` (like `-l`, `-a`, `-h`, `-p`) is read as an **option/flag**.
+There are actually **two traps** combined in `--spaces in this filename--`:
+1. **Leading double dashes (`--`)**: Just like `-` in the previous level, command-line tools treat anything starting with `--` as a **long option/flag** (like `--help` or `--version`), NOT a filename.
 
-في لينكس، الشرطة `-` لوحدها مش بتتعامل كاسم ملف عادي؛ أغلب الأوامر زي `cat` بتفتكرها **Standard Input (`stdin`)** يعني "استنى اليوزر يكتبلك كلام من الكيبورد"، وأي كلمة أولها `-` بتتقري على إنها **flag** (زي `-p` في أمر `ssh`)!
-فلو عملت فيها فهلوي وكتبت `cat -` هتلاقي التيرمنال سكتت وباصالك مستنياك تحكيلها قصة حياتك، ولا هتطلعلك أي باسورد (وساعتها لازم تدوس `Ctrl + C` عشان تهرب منها).
+2. **Spaces inside the name**: Bash splits command arguments wherever it sees a space (**Word Splitting**). So if you type the filename bare without quotes, `cat` tries to open four separate files: `--spaces`, `in`, `this`, and `filename--`—and obviously none of them exist!
+ 
+ يعني كدا عندنا كذا مشكلة لازم نحلهم
 
 -----------
-طب نحل الحوار ده ازاي ونقنع `cat` إنه ملف حقيقي؟
+طب نحل الحوار ده ازاي ونخلّي `cat` يقراه كملف واحد حقيقي؟
 
-By specifying a **relative path (`./-`)**, you tell `cat` explicitly: "look inside the current directory (`.`) for a file literally named `-`." Because the argument now starts with `./` instead of `-`, `cat` stops treating it as `stdin` or a flag and reads the file normally.
+We solve both traps in one shot with **`cat -- '--spaces in this filename--'`**:
+* **`--` (End-of-Options marker):** Tells `cat` (and most Linux utilities) "stop reading flags/options; treat everything after me literally as a filename."
 
-فجه المنقذ `./` يخلّصنا من الأزمة! النقطة `.` معناها "الفولدر اللي أنا واقف فيه دلوقتي"، والـ `/` فاصل المسار؛ فلما تكتب `cat ./-` إنت بتقوله بصريح العبارة: "يا عم الحاج ده ملف حقيقي اسمه `-` جوا الفولدر ده، مش flag ولا فضفضة كيبورد".
+* **Single quotes (`'...'`):** Tell Bash to keep the spaces together as **one single argument**—and unlike double quotes, single quotes also prevent variable (`$var`).
+
+فجه المنقذين **`--`** و **`'...'`** ينقذونا من المطب ده في سطر واحد!
+علامة `--` بتقول لـ `cat`: "خلاص بطّل حوارات واقرأ كل اللي بعدي كاسم ملف حتى لو أوله شرطتين"، و**علامات التنصيص المفردة `'...'`** بتقول للـ Bash: "امسك الجملة دي كلها على بعضها حتة واحدة متقطّعهاش عند المسافات".
 
 ولو عايز طرق تانية شيك لنفس الحل:
-* `cat -- -` (العلامة `--` معناها: "خلاص مفيش flags تاني، أي حاجة بعدي اتعامل معاها كاسم ملف")
-* `cat /home/bandit1/-` (باستخدام المسار الكامل — Absolute Path)
-
-----------------------
-طب ليه الحوار البسيط ده مهم في السايبر سكيورتي والـ AI؟
-
-This trick is directly related to **Argument / Option Injection**: if a script or web app passes user-supplied filenames straight into commands like `tar`, `rm`, or `grep` without separating options (`--`) or prefixing paths (`./`), an attacker can upload a file starting with `-` (e.g., `--checkpoint-action=...`) to inject flags or even execute malicious commands! Attackers also hide files with weird names (like `-` or spaces) to confuse admins. And with **AI Agents** executing shell commands automatically, weird filenames can act as indirect prompt/argument injection traps if paths aren't strictly validated—which is why modern ML-based **EDR** tools inspect full command-line arguments to catch suspicious flags early.
-
-الحتة دي بالظبط هي أساس ثغرة **Argument / Option Injection**: لو سكريبت أو موقع بينفّذ أوامر زي `tar` أو `rm` على ملفات بيرفعها اليوزر من غير ما يحمي المسارات، المهاجم ممكن يرفع ملف اسمه بيبدأ بـ `-` فيقوم الأمر يشغّله كـ flag أو أمر خبيث! وكمان المهاجمين بيحبوا يخبّوا ملفات بأسماء غريبة عشان يربكوا الأدمن. ومع الـ **AI Agents** اللي بتنفّذ أوامر تيرمنال تلقائياً، أسماء الملفات الغريبة دي ممكن تتستغل لخداعها لو مفيش تحقق صارم من المسار، وعلشان كده أنظمة **EDR** المدعومة بالـ AI بتفحص كل الـ arguments جوه الأمر عشان تصطاد أي حاجة مريبة بدري.
+* `cat ./'--spaces in this filename--'` (استخدم ./ زي الليفيل اللي فات مع التنصيص)
+* `cat -- "--spaces in this filename--"` (بعلامات تنصيص مزدوجة)
+* `cat -- --spaces\ in\ this\ filename--` ( -- بس )
 
 -----------------------------
+في السايبر سكيورتي مهمة جدا 
+
+Option Injection:
+الهاكرز بيسموا اسامي ملفات غريبة وقابلة للتنفيذ عشان يعملوا مشاكل غير متوقعة لو بتتعامل عادي مع الاسامي
+
+------------------------------------------
 # Solution Steps
-1- `ssh bandit1@bandit.labs.overthewire.org -p 2220` (log in using the password we found in level 0's `readme` file; `-p 2220` sets the custom SSH port instead of default `22`)
+1- `ssh bandit2@bandit.labs.overthewire.org -p 2220` (log in using the password we found in level 1's `-` file; `-p 2220` connects to the custom SSH port instead of default `22`)
 
-2- `ls` (lists the files and directories — and boom, there is a file named `-`)
+2- `ls` (lists the files in the home directory and reveals `--spaces in this filename--` — output line shown below)
 
-![Showing the dash file using ls](Terminal/image-1.png)
+![Output of ls showing the filename with spaces and double dashes](Terminal/image-1.png)
 
-3- `ls -lah` (**ls** with flags: `-l` long format showing permissions, owner, group, size, and date | `-a` show hidden files starting with `.` | `-h` human-readable sizes like `4.0K` and `24K`)
+3- `ls -lah` (**ls** with flags: `-l` long listing showing permissions, owner, group, size, and date | `-a` show hidden files starting with `.` | `-h` human-readable sizes like `4.0K` and `24K`)
 
-لو بصينا على سطر الملف `-` هنلاقيه: `-rw-r----- 1 bandit2 bandit1 33 Oct 25 13:37 -` — ده معناه إن صاحبه `bandit2` لكن الـ group بتاعه هو `bandit1` ولينا صلاحية قراءة (`r`) عشان نطلع منه الباسورد اللي حجمه 33 بايت!
+لو بصينا على سطر الملف هنلاقيه: `-rw-r----- 1 bandit3 bandit2 33 Oct 25 13:37 --spaces in this filename--` — ده معناه إن المالك `bandit3` والـ group هو `bandit2` ولينا صلاحية قراءة (`r`) عشان نطلع منه الباسورد اللي حجمه 33 بايت
 
 ![Listing file details and permissions with ls -lah](Terminal/image-2.png)
 
-4- `cat -` (the trap! `cat` treats `-` as `stdin` and hangs waiting for keyboard input, so we hit `Ctrl + C` (`^C`) to cancel it)
+4- `cat -- '--spaces in this filename--'` (**`--`** مع التنصيص زي ما شرحنا فوق)
 
-![cat - hanging waiting for stdin and aborted with Ctrl+C](Terminal/image-3.png)
-
-5- `cat ./-` (**`./`** forces `cat` to read `-` as a file in the current directory instead of `stdin` or a flag)
-
-![Reading the dash file with cat ./- with password redacted](Terminal/image-4.png)
+![Reading the file using -- and single quotes with password redacted](Terminal/image-3.png)
 
 **Congratulations**

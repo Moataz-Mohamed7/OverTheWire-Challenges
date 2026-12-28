@@ -1,30 +1,28 @@
-# level 1 to level 2
+# level 0 to level 1
 
 
 The goal: The password for the next level is stored in a file called `-` located in the home directory.
 
-خلصنا level 0 ودخلنا على اللي بعده، وهنا اللعبة بتستظرف علينا وبتقولنا إن الباسورد متخبي جوا ملف في الـ home directory اسمه `-` (أيوه شرطة وبس).. طب نحل الاستظراف ده ازاي؟
+خلصنا level 0 ودخلنا على اللي بعده، واللعبة بتقولنا إن الباسورد متخبي جوا ملف في الـ home directory اسمه `-`. 
 
 The host: bandit.labs.overthewire.org <br>
 The username: bandit1 <br>
 The password: (الباسورد اللي طلعناه من ملف readme في level 0)
 
 هو نفس بيانات الاتصال اللي فاتت مع تغيير اليوزرنيم لـ `bandit1` بس.. ولو داخل من نفس الجهاز مش هيسألك تكتب `yes` تاني لأن بصمة السيرفر خلاص اتحفظت في `~/.ssh/known_hosts`
+
 --------------------------------
 
 عشان نقدر نحله لازم نفهم ايه المشكلة مع الملف اللي اسمه `-` ؟
 
 In Linux, `-` is a special character for command-line tools. Most commands (like `cat`) treat a standalone `-` as **Standard Input (`stdin`)**, meaning "read whatever the user types on the keyboard" instead of opening a file. And anything starting with `-` (like `-l`, `-a`, `-h`, `-p`) is read as an **option/flag**.
 
-في لينكس، الشرطة `-` لوحدها مش بتتعامل كاسم ملف عادي؛ أغلب الأوامر زي `cat` بتفتكرها **Standard Input (`stdin`)** يعني "استنى اليوزر يكتبلك كلام من الكيبورد"، وأي كلمة أولها `-` بتتقري على إنها **flag** (زي `-p` في أمر `ssh`)!
-فلو كتبت `cat -` هتلاقي التيرمنال سكتت وباصالك مستنياك تحكيلها قصة حياتك، ولا هتطلعلك أي باسورد (وساعتها لازم تدوس `Ctrl + C` عشان تخرج منها).
-
 -----------
 طب نحل الحوار ده ازاي ونقنع `cat` إنه ملف حقيقي؟
 
 By specifying a **relative path (`./-`)**, you tell `cat` explicitly: "look inside the current directory (`.`) for a file literally named `-`." Because the argument now starts with `./` instead of `-`, `cat` stops treating it as `stdin` or a flag and reads the file normally.
 
-فجه المنقذ `./` يخلّصنا من الأزمة! النقطة `.` معناها "الفولدر اللي أنا واقف فيه دلوقتي"، والـ `/` فاصل المسار؛ فلما تكتب `cat ./-` إنت بتقوله بصريح العبارة: "بص يابويا ده ملف حقيقي اسمه `-` جوا الفولدر ده مش flag ".
+فجه المنقذ `./` يخلّصنا من الأزمة! النقطة `.` معناها "الفولدر اللي أنا واقف فيه دلوقتي"، والـ `/` فاصل المسار؛ فلما تكتب `cat ./-` إنت بتقوله : "بص يابويا ده ملف حقيقي اسمه `-` جوا الفولدر ده مش flag ".
 
 ولو عايز طرق تانية شيك لنفس الحل:
 * `cat -- -` (العلامة دي معناها ان اي حد بعدي اتعامل معاه انه عادي مش flag)
